@@ -3,29 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Neon Bay Getaway 3D</title>
+  <title>Apex Meridian: Nocturne — Open World Driving</title>
   <style>
     :root {
       box-sizing: border-box;
-      --bg: #0c0f17;
-      --fg: #f3f5fa;
+      --bg: #0b0e16;
+      --fg: #f4f6fb;
       --ac: #ffd24a;
       --nx: #38e2ff;
-      --pn: rgba(9, 12, 19, 0.74);
+      --ok: #4ade80;
+      --danger: #ff4d4d;
+      --pn: rgba(9, 12, 20, 0.76);
       color-scheme: dark;
     }
+    *, *::before, *::after { box-sizing: inherit; }
     html, body {
       height: 100%;
       margin: 0;
       background: var(--bg);
       color: var(--fg);
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
     }
     canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; }
+
     .p {
       position: fixed;
       background: var(--pn);
@@ -33,52 +37,60 @@
       border-radius: 12px;
       padding: 8px 12px;
       font-size: 13px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
-    #hud { left: 8px; top: calc(env(safe-area-inset-top, 0px) + 8px); min-width: 152px; }
+
+    #hud { left: 10px; top: calc(env(safe-area-inset-top, 0px) + 10px); min-width: 162px; }
     #cash { font-size: 22px; font-weight: 800; color: var(--ac); letter-spacing: 0.3px; }
     #best { font-size: 11px; opacity: 0.72; margin-top: 1px; }
-    #st { letter-spacing: 2px; color: #ff4d4d; font-size: 17px; margin-top: 2px; }
-    #spd { font-size: 12px; opacity: 0.9; margin-top: 2px; }
-    .bar { height: 6px; background: #262c3b; border-radius: 3px; margin-top: 6px; overflow: hidden; }
-    #hp { height: 100%; width: 100%; background: #4ade80; transition: width 0.08s linear; }
+    #st { letter-spacing: 2px; color: var(--danger); font-size: 17px; margin-top: 2px; min-height: 22px; }
+    #spd { font-size: 12px; opacity: 0.92; margin-top: 2px; }
+    #camLbl { font-size: 11px; color: var(--nx); margin-top: 2px; }
+    .bar { height: 6px; background: rgba(255,255,255,0.12); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+    #hp { height: 100%; width: 100%; background: var(--ok); transition: width 0.08s linear; }
     #n2 { height: 100%; width: 100%; background: var(--nx); transition: width 0.05s linear; }
+
     #topRight {
       position: fixed;
-      right: 8px;
-      top: calc(env(safe-area-inset-top, 0px) + 8px);
+      right: 10px;
+      top: calc(env(safe-area-inset-top, 0px) + 10px);
       display: flex;
       flex-direction: column;
       align-items: flex-end;
       gap: 6px;
     }
     #mm {
-      width: 116px;
-      height: 116px;
+      width: 118px;
+      height: 118px;
       border-radius: 14px;
       border: 2px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
     }
-    #toggles { display: flex; gap: 6px; }
+    #toggles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 240px; }
     .chip {
       background: var(--pn);
       color: var(--fg);
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 999px;
       padding: 4px 9px;
       font-size: 11px;
       cursor: pointer;
     }
+    .chip:hover { border-color: var(--ac); }
+
     #ms {
-      left: 8px;
-      right: 138px;
-      top: calc(env(safe-area-inset-top, 0px) + 154px);
+      left: 10px;
+      right: 140px;
+      top: calc(env(safe-area-inset-top, 0px) + 168px);
       font-size: 12.5px;
+      line-height: 1.35;
     }
+
     #toast {
       left: 50%;
-      top: 26%;
+      top: 25%;
       transform: translateX(-50%);
       font-size: 19px;
       font-weight: 800;
@@ -87,52 +99,117 @@
       transition: opacity 0.28s ease;
       pointer-events: none;
       max-width: 84%;
-      z-index: 6;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+      z-index: 8;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
     }
+
+    /* Touch / On-screen Controls */
     .b {
       position: fixed;
       bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
-      width: 72px;
-      height: 72px;
+      width: 70px;
+      height: 70px;
       border-radius: 50%;
       background: var(--pn);
       color: #fff;
-      font-size: 28px;
+      font-size: 26px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 2px solid rgba(255, 255, 255, 0.28);
+      border: 2px solid rgba(255, 255, 255, 0.26);
+      z-index: 4;
     }
-    #bh { right: 98px; width: 58px; height: 58px; font-size: 20px; }
-    #bn { right: 98px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); width: 58px; height: 58px; font-size: 12px; font-weight: 800; color: var(--nx); }
-    #be { left: 59px; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); width: 56px; height: 56px; font-size: 12px; font-weight: 800; color: var(--ac); }
+    #bh { right: 96px; width: 56px; height: 56px; font-size: 19px; }
+    #bn { right: 96px; bottom: calc(env(safe-area-inset-bottom, 0px) + 82px); width: 56px; height: 56px; font-size: 12px; font-weight: 800; color: var(--nx); }
+    #be { left: 58px; bottom: calc(env(safe-area-inset-bottom, 0px) + 94px); width: 54px; height: 54px; font-size: 11px; font-weight: 800; color: var(--ac); }
     #bl { left: 14px; }
-    #br { left: 104px; }
-    #bg { right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 98px); }
+    #br { left: 102px; }
+    #bg { right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
     #bb { right: 14px; }
+
+    /* Modals: Main Menu, Garage, Pause */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 10, 18, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 16px;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: rgba(13, 17, 28, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal h1, .modal h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: 0.4px; }
+    .modal p.sub { margin: 0 0 16px; font-size: 13px; color: rgba(244,246,251,0.75); line-height: 1.45; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: rgba(244,246,251,0.85); }
+    select, input[type="color"], input[type="range"] {
+      width: 100%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px;
+      color: var(--fg);
+      padding: 7px 9px;
+      font-size: 13px;
+    }
+    input[type="color"] { height: 36px; padding: 2px; cursor: pointer; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.1);
+      color: var(--fg);
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--ac); color: #10131a; border-color: var(--ac); }
+    .btn:hover { filter: brightness(1.08); }
+    .kbd-list { font-size: 12px; color: rgba(244,246,251,0.78); background: rgba(255,255,255,0.04); padding: 10px 12px; border-radius: 10px; line-height: 1.55; }
   </style>
 </head>
 <body>
   <canvas id="c"></canvas>
+
+  <!-- HUD -->
   <div class="p" id="hud">
     <div id="cash">$0</div>
     <div id="best">BEST: $0</div>
     <div id="st"></div>
-    <div id="spd"></div>
+    <div id="spd">0 km/h</div>
+    <div id="camLbl">CAM: CHASE [C]</div>
     <div class="bar"><div id="hp"></div></div>
     <div class="bar"><div id="n2"></div></div>
   </div>
+
+  <!-- Minimap & Quick Toggles -->
   <div id="topRight">
-    <canvas id="mm" width="116" height="116"></canvas>
+    <canvas id="mm" width="118" height="118"></canvas>
     <div id="toggles">
+      <button class="chip" id="btnGarage" type="button">Garage [G]</button>
+      <button class="chip" id="btnCam" type="button">Cam [C]</button>
       <button class="chip" id="btnWeather" type="button">Wet Storm [T]</button>
       <button class="chip" id="btnAudio" type="button">SFX On [M]</button>
+      <button class="chip" id="btnPause" type="button">Pause [P]</button>
     </div>
   </div>
+
   <div class="p" id="ms"></div>
   <div class="p" id="toast"></div>
 
+  <!-- Touch Controls -->
   <div class="b" id="bl" data-k="left">◀</div>
   <div class="b" id="br" data-k="right">▶</div>
   <div class="b" id="be" data-k="act">JACK</div>
@@ -140,6 +217,73 @@
   <div class="b" id="bb" data-k="down">▼</div>
   <div class="b" id="bh" data-k="hb">⟲</div>
   <div class="b" id="bn" data-k="boost">N2O</div>
+
+  <!-- Main Menu Overlay -->
+  <div class="overlay open" id="menuOverlay">
+    <div class="modal">
+      <h1>APEX MERIDIAN: NOCTURNE</h1>
+      <p class="sub">Wet-asphalt street driving, handbrake drifting, dynamic police heat, and contract heist runs across a 10×10 city grid.</p>
+      <div class="kbd-list">
+        <strong>Controls:</strong> <b>WASD / Arrows</b> Drive · <b>Space</b> Handbrake Drift · <b>Shift / N</b> Nitro · <b>E / F</b> Hijack Traffic · <b>C</b> Camera Mode · <b>G</b> Garage · <b>T</b> Weather · <b>M</b> Audio · <b>P / Esc</b> Pause · <b>Drag</b> Orbit Camera
+      </div>
+      <div class="row">
+        <button class="btn" id="openGarageFromMenu" type="button">Garage & Paint</button>
+        <button class="btn primary" id="startGameBtn" type="button">Hit The Streets</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Garage & Customization Overlay -->
+  <div class="overlay" id="garageOverlay">
+    <div class="modal">
+      <h2>MERIDIAN CUSTOMS GARAGE</h2>
+      <p class="sub">Pick your ride, dial in metallic paint and clearcoat gloss, and choose wheel styling.</p>
+      <div class="grid2">
+        <label class="field">
+          Vehicle Chassis
+          <select id="gModel">
+            <option value="sport">Veloce GT (Sports Sedan)</option>
+            <option value="cop">Interceptor PD (Cruiser)</option>
+            <option value="amb">Rescue EMS (Ambulance)</option>
+            <option value="taxi">Metro Cab (City Taxi)</option>
+          </select>
+        </label>
+        <label class="field">
+          Wheel Rim Style
+          <select id="gRim">
+            <option value="alloy">5-Spoke Alloy</option>
+            <option value="stealth">Dark Track</option>
+            <option value="chrome">Chrome Deep-Dish</option>
+          </select>
+        </label>
+        <label class="field">
+          Body Paint Color
+          <input type="color" id="gColor" value="#162036">
+        </label>
+        <label class="field">
+          Clearcoat Gloss (<span id="gGlossVal">0.85</span>)
+          <input type="range" id="gGloss" min="0.1" max="1.0" step="0.05" value="0.85">
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn" id="resetCarBtn" type="button">Reset Default</button>
+        <button class="btn primary" id="closeGarageBtn" type="button">Apply & Drive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div class="overlay" id="pauseOverlay">
+    <div class="modal">
+      <h2>PAUSED</h2>
+      <p class="sub">Take a breather—your cash, best score, and garage build are saved locally.</p>
+      <div class="row">
+        <button class="btn" id="openGarageFromPause" type="button">Garage</button>
+        <button class="btn" id="respawnBtn" type="button">Respawn at Safe Block</button>
+        <button class="btn primary" id="resumeBtn" type="button">Resume</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
@@ -154,28 +298,64 @@
     // 1. CONSTANTS, MATH & INPUT
     // =========================================================================
     const $ = id => document.getElementById(id);
-    const S = 300, N = 10, WS = S * N, R = 110, MS = 116;
+    const S = 300, N = 10, WS = S * N, R = 110, MS = 118;
     const solid = (x, y) => x < 0 || y < 0 || x >= WS || y >= WS || (x % S >= R && y % S >= R);
     const rnd = (a, b) => a + Math.random() * (b - a);
     const cen = () => Math.floor(rnd(0, N)) * S + 55;
     const hash = (a, b) => ((a * 73856093) ^ (b * 19349663)) >>> 0;
     const nrm = d => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
     const NEON = [0xff4fa3, 0x38e2ff, 0xffd24a, 0xff7b47];
-    const STORAGE_KEY = 'neon_bay_getaway_best_v2';
+    const SAVE_KEY = 'apex_meridian_save_v1';
 
-    const K = { up: 0, down: 0, left: 0, right: 0, hb: 0, boost: 0, act: 0 };
+    const K = { up: 0, down: 0, left: 0, right: 0, hb: 0, boost: 0, q: 0, eKey: 0 };
     const KM = {
       ' ': 'hb', Shift: 'boost', n: 'boost', N: 'boost',
       ArrowUp: 'up', w: 'up', W: 'up',
       ArrowDown: 'down', s: 'down', S: 'down',
       ArrowLeft: 'left', a: 'left', A: 'left',
-      ArrowRight: 'right', d: 'right', D: 'right'
+      ArrowRight: 'right', d: 'right', D: 'right',
+      q: 'q', Q: 'q'
     };
 
-    let hijackQueued = false;
+    let gameStarted = false, paused = false, hijackQueued = false;
+    let camMode = 0; // 0: Chase, 1: Close Rear, 2: Cockpit, 3: Cinematic, 4: Free Cam
+    const CAM_NAMES = ['CHASE', 'CLOSE REAR', 'COCKPIT', 'CINEMATIC', 'FREE CAM'];
+    let orbitYaw = 0, orbitPitch = 0, isDragging = false, lastPointer = { x: 0, y: 0 };
+
+    function anyOverlayOpen() {
+      return $('menuOverlay').classList.contains('open') ||
+             $('garageOverlay').classList.contains('open') ||
+             $('pauseOverlay').classList.contains('open');
+    }
+
+    function setPaused(v) {
+      if (!gameStarted) return;
+      paused = v;
+      $('pauseOverlay').classList.toggle('open', paused);
+    }
+
     addEventListener('keydown', e => {
+      if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+        if (!e.repeat && gameStarted && !$('garageOverlay').classList.contains('open')) {
+          setPaused(!paused);
+        }
+        return;
+      }
+      if (anyOverlayOpen() || paused) return;
+
       if (e.key === 'e' || e.key === 'E' || e.key === 'f' || e.key === 'F') {
-        if (!e.repeat) hijackQueued = true;
+        if (!e.repeat) {
+          if (camMode === 4) K.eKey = 1;
+          else hijackQueued = true;
+        }
+        return;
+      }
+      if (e.key === 'c' || e.key === 'C') {
+        if (!e.repeat) cycleCamera();
+        return;
+      }
+      if (e.key === 'g' || e.key === 'G') {
+        if (!e.repeat) openGarage();
         return;
       }
       if (e.key === 't' || e.key === 'T') {
@@ -188,11 +368,16 @@
       }
       if (KM[e.key]) { K[KM[e.key]] = 1; e.preventDefault(); }
     });
-    addEventListener('keyup', e => { if (KM[e.key]) K[KM[e.key]] = 0; });
+
+    addEventListener('keyup', e => {
+      if (e.key === 'e' || e.key === 'E' || e.key === 'f' || e.key === 'F') K.eKey = 0;
+      if (KM[e.key]) K[KM[e.key]] = 0;
+    });
 
     document.querySelectorAll('.b').forEach(b => {
       const k = b.dataset.k;
       b.addEventListener('pointerdown', e => {
+        if (anyOverlayOpen() || paused) return;
         if (k === 'act') hijackQueued = true;
         else K[k] = 1;
         e.preventDefault();
@@ -217,7 +402,7 @@
           osc = ctx.createOscillator();
           gain = ctx.createGain();
           osc.type = 'sawtooth';
-          osc.frequency.value = 52;
+          osc.frequency.value = 50;
           gain.gain.value = 0.0001;
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -230,12 +415,12 @@
         enabled = v;
         if (!enabled && gain && ctx) gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04);
       }
-      function updateEngine(speedRatio, boosting, stars) {
+      function updateEngine(speedRatio, boosting, drifting, stars) {
         const c = ensure();
         if (!c || !osc || !gain) return;
         const now = c.currentTime;
-        const targetFreq = 46 + speedRatio * 118 + (boosting ? 38 : 0) + stars * 4;
-        const targetVol = 0.015 + speedRatio * 0.036 + (boosting ? 0.02 : 0);
+        const targetFreq = 46 + speedRatio * 120 + (boosting ? 42 : 0) + (drifting ? 14 : 0) + stars * 4;
+        const targetVol = 0.015 + speedRatio * 0.036 + (boosting ? 0.022 : 0);
         osc.frequency.setTargetAtTime(targetFreq, now, 0.06);
         gain.gain.setTargetAtTime(targetVol, now, 0.08);
       }
@@ -268,7 +453,7 @@
     })();
 
     // =========================================================================
-    // 3. THREE.JS SCENE, WET/FROST ASPHALT & CITY ARCHITECTURE
+    // 3. THREE.JS SCENE, WET/FROST STREET & CITY ENVIRONMENT
     // =========================================================================
     const cv = $('c');
     const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
@@ -308,13 +493,12 @@
     const moon = new THREE.DirectionalLight(0xb7cbff, 0.65);
     moon.position.set(-280, 480, 220);
     scene.add(moon);
-    // Ground bounce light for wet/frost street reflections around the player's car
-    const streetBounce = new THREE.PointLight(0xffe7b8, 1.8, 130, 1.4);
+    const streetBounce = new THREE.PointLight(0xffe7b8, 1.8, 135, 1.4);
     scene.add(streetBounce);
 
     const aniso = ren.capabilities.getMaxAnisotropy();
 
-    // Rich wet & slush-streaked street tile texture
+    // Wet & frost-streaked street tile texture
     const rc = document.createElement('canvas'); rc.width = rc.height = 512;
     (() => {
       const c = rc.getContext('2d'), k = 512 / S;
@@ -323,7 +507,6 @@
         c.fillStyle = 'rgba(255,255,255,' + rnd(0.015, 0.05) + ')';
         c.fillRect(rnd(0, 512), rnd(0, 512), rnd(1, 3.5), rnd(1, 3.5));
       }
-      // Frost / wet sheen patches on road & intersections
       for (let i = 0; i < 38; i++) {
         const px = rnd(0, 512), py = rnd(0, 512), pr = rnd(18, 64);
         const g = c.createRadialGradient(px, py, 2, px, py, pr);
@@ -331,13 +514,10 @@
         g.addColorStop(1, 'rgba(0,0,0,0)');
         c.fillStyle = g; c.beginPath(); c.arc(px, py, pr, 0, Math.PI * 2); c.fill();
       }
-      // Sidewalk & curb
       c.fillStyle = '#6c7284'; c.fillRect(R * k, R * k, 512, 512);
       c.fillStyle = '#9aa2b6'; c.fillRect(R * k, R * k, 512, 3); c.fillRect(R * k, R * k, 3, 512);
-      // Center dashed lane lines
       c.strokeStyle = '#e5c247'; c.lineWidth = 2.6; c.setLineDash([16, 14]);
       c.beginPath(); c.moveTo(55 * k, R * k); c.lineTo(55 * k, 512); c.moveTo(R * k, 55 * k); c.lineTo(512, 55 * k); c.stroke();
-      // Road edge lines
       c.setLineDash([]); c.strokeStyle = 'rgba(240,244,255,.78)'; c.lineWidth = 2.2;
       c.beginPath();
       c.moveTo(4, R * k); c.lineTo(4, 512);
@@ -345,7 +525,6 @@
       c.moveTo(R * k, 4); c.lineTo(512, 4);
       c.moveTo(R * k, (R - 4) * k); c.lineTo(512, (R - 4) * k);
       c.stroke();
-      // Crosswalks
       c.fillStyle = 'rgba(242,246,255,.84)';
       for (let i = 0; i < 9; i++) {
         const o = (8 + i * 11) * k;
@@ -374,7 +553,7 @@
     far.position.set(WS / 2, -0.5, WS / 2);
     scene.add(far);
 
-    // Buildings with warm lit ground storefronts & neon signs
+    // Buildings with lit ground storefronts & neon signs
     const wc = document.createElement('canvas'); wc.width = 64; wc.height = 128;
     (() => {
       const c = wc.getContext('2d');
@@ -504,13 +683,25 @@
     const GLASS = new THREE.MeshPhongMaterial({ color: 0x0b1424, shininess: 165, envMap: envT, reflectivity: 0.72 });
     const REDP = new THREE.MeshPhongMaterial({ color: 0xcc1f2a });
     const PLM = new THREE.MeshPhongMaterial({ color: 0xf4f6fa });
-    const RIMM = new THREE.MeshPhongMaterial({ color: 0xc2c7d4, shininess: 120 });
 
-    function makeCar(col, cop, sport, type) {
+    function rimMaterial(rimStyle) {
+      if (rimStyle === 'stealth') return new THREE.MeshPhongMaterial({ color: 0x222630, shininess: 60 });
+      if (rimStyle === 'chrome') return new THREE.MeshPhongMaterial({ color: 0xf2f6ff, shininess: 180, envMap: envT, reflectivity: 0.8 });
+      return new THREE.MeshPhongMaterial({ color: 0xc2c7d4, shininess: 120 });
+    }
+
+    function makeCar(col, cop, sport, type, opts = {}) {
+      const rimStyle = opts.rim || 'alloy';
+      const gloss = opts.gloss !== undefined ? opts.gloss : 0.85;
       const m = new THREE.Group(), b = new THREE.Group(); m.add(b);
       const amb = type === 'amb', taxi = type === 'taxi';
       const colorHex = (cop || amb) ? 0xf2f4f8 : taxi ? 0xf2c200 : col;
-      const bm = new THREE.MeshPhongMaterial({ color: colorHex, shininess: 120, envMap: envT, reflectivity: 0.48 });
+      const bm = new THREE.MeshPhongMaterial({
+        color: colorHex,
+        shininess: 65 + gloss * 90,
+        envMap: envT,
+        reflectivity: 0.25 + gloss * 0.45
+      });
       const add = (g, mt, x, y, z) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); b.add(o); return o; };
       add(SEDAN, bm, 0, 0, 0);
       add(CABIN, GLASS, amb ? 8 : 0, 0, 0);
@@ -525,9 +716,10 @@
       add(GRILLE, blackM, 17.9, 4.4, 0);
       add(PLATE, PLM, -18, 3.8, 0);
       for (const z of [-8, 8]) add(MIRR, bm, 3.5, 9, z);
+      const rMat = rimMaterial(rimStyle);
       for (const x of [-11, 11]) for (const z of [-8.4, 8.4]) {
         add(GEO.wheel, wheelM, x, 3.4, z);
-        add(RIM, RIMM, x, 3.4, z * 1.03);
+        add(RIM, rMat, x, 3.4, z * 1.03);
       }
       if (sport) add(GEO.spoil, bm, -16.8, 11.4, 0);
       if (taxi) add(TSIGN, PLM, -3.6, 15, 0);
@@ -615,11 +807,41 @@
     })();
 
     // =========================================================================
-    // 5. GAME STATE, MISSIONS, TRAFFIC & COPS
+    // 5. SAVE DATA, GARAGE, MISSIONS, TRAFFIC & COPS
     // =========================================================================
-    let bestCash = Number(localStorage.getItem(STORAGE_KEY) || 0);
-    const P = { x: 4 * S + 55, y: 4 * S + 55, a: 0, md: 0, v: 0, hp: 100, nitro: 100, slip: 0, m: makeCar(0x162036, 0, 1) };
+    const defaultSave = {
+      bestCash: 0,
+      model: 'sport',
+      rim: 'alloy',
+      color: '#162036',
+      gloss: 0.85
+    };
+    let saveData = { ...defaultSave };
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) saveData = { ...defaultSave, ...JSON.parse(raw) };
+    } catch (e) {}
+
+    function persistSave() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+    }
+
+    function buildPlayerCarMesh(keepPos = true) {
+      const prevM = P.m;
+      const hex = parseInt(saveData.color.replace('#', ''), 16) || 0x162036;
+      const isCop = saveData.model === 'cop';
+      const isSport = saveData.model === 'sport';
+      const type = saveData.model === 'amb' ? 'amb' : saveData.model === 'taxi' ? 'taxi' : null;
+      P.m = makeCar(hex, isCop, isSport, type, { rim: saveData.rim, gloss: saveData.gloss });
+      if (prevM) scene.remove(prevM);
+      if (!keepPos) { P.x = 4 * S + 55; P.y = 4 * S + 55; P.a = 0; P.md = 0; P.v = 0; }
+    }
+
+    const P = { x: 4 * S + 55, y: 4 * S + 55, a: 0, md: 0, v: 0, hp: 100, nitro: 100, slip: 0, m: null };
+    buildPlayerCarMesh(false);
+
     let cash = 0, heat = 0, cool = 0, bust = 0, spawnT = 0, ph = 0, M = null, time = 0, boostingNow = false;
+    const freeCamPos = new THREE.Vector3(P.x - 62, 36, P.y);
     const traffic = [], cops = [];
     const TC = [0x9aa5b8, 0xc7a76b, 0x7aa38f, 0xb07a8a, 0x8b93d1];
 
@@ -631,9 +853,9 @@
     }
 
     function recordCash() {
-      if (cash > bestCash) {
-        bestCash = cash;
-        try { localStorage.setItem(STORAGE_KEY, String(bestCash)); } catch (e) {}
+      if (cash > saveData.bestCash) {
+        saveData.bestCash = cash;
+        persistSave();
       }
     }
 
@@ -683,12 +905,13 @@
       for (const c of cops) scene.remove(c.m);
       cops.length = 0;
       bust = 0;
+      setPaused(false);
     }
 
     const stars = () => Math.min(5, Math.floor(heat));
 
     function tryHijack() {
-      let best = null, bestDist = 48;
+      let best = null, bestDist = 52;
       for (const c of traffic) {
         const d = Math.hypot(c.x - P.x, c.y - P.y);
         if (d < bestDist) { best = c; bestDist = d; }
@@ -701,7 +924,7 @@
       scene.remove(P.m);
       scene.remove(best.m);
 
-      P.m = makeCar(newCol, 0, newSport, newType);
+      P.m = makeCar(newCol, 0, newSport, newType, { rim: saveData.rim, gloss: saveData.gloss });
       P.x = best.x; P.y = best.y; P.a = best.a; P.md = best.a;
       P.v = Math.max(best.v, Math.abs(P.v) * 0.6);
       P.hp = Math.min(100, P.hp + 25);
@@ -722,6 +945,17 @@
       cool = 0.6;
       SFX.pickup();
       toast(newType === 'taxi' ? 'Hijacked Taxi!' : newType === 'amb' ? 'Hijacked Ambulance!' : newSport ? 'Hijacked Sports Car!' : 'Car Hijacked!');
+    }
+
+    function cycleCamera() {
+      camMode = (camMode + 1) % CAM_NAMES.length;
+      orbitYaw = 0;
+      orbitPitch = 0;
+      if (camMode === 4) {
+        freeCamPos.copy(cam.position);
+      }
+      $('camLbl').textContent = 'CAM: ' + CAM_NAMES[camMode] + ' [C]';
+      toast('Camera: ' + CAM_NAMES[camMode]);
     }
 
     function cycleWeather() {
@@ -747,8 +981,74 @@
       toast(next ? 'Sound FX enabled' : 'Sound FX muted');
     }
 
+    // Garage UI bindings
+    function syncGarageInputs() {
+      $('gModel').value = saveData.model;
+      $('gRim').value = saveData.rim;
+      $('gColor').value = saveData.color;
+      $('gGloss').value = String(saveData.gloss);
+      $('gGlossVal').textContent = Number(saveData.gloss).toFixed(2);
+    }
+
+    function openGarage() {
+      syncGarageInputs();
+      $('garageOverlay').classList.add('open');
+    }
+
+    function closeGarageAndApply() {
+      saveData.model = $('gModel').value;
+      saveData.rim = $('gRim').value;
+      saveData.color = $('gColor').value;
+      saveData.gloss = Number($('gGloss').value);
+      persistSave();
+      buildPlayerCarMesh(true);
+      $('garageOverlay').classList.remove('open');
+      toast('Garage build applied');
+    }
+
+    $('gGloss').addEventListener('input', () => {
+      $('gGlossVal').textContent = Number($('gGloss').value).toFixed(2);
+    });
+    $('resetCarBtn').addEventListener('click', () => {
+      saveData.model = defaultSave.model;
+      saveData.rim = defaultSave.rim;
+      saveData.color = defaultSave.color;
+      saveData.gloss = defaultSave.gloss;
+      syncGarageInputs();
+    });
+    $('closeGarageBtn').addEventListener('click', closeGarageAndApply);
+    $('openGarageFromMenu').addEventListener('click', openGarage);
+    $('openGarageFromPause').addEventListener('click', openGarage);
+    $('startGameBtn').addEventListener('click', () => {
+      $('menuOverlay').classList.remove('open');
+      gameStarted = true;
+      SFX.ensure();
+      toast('Steal the car at the green beam — drift with SPACE, boost with SHIFT', 4200);
+    });
+    $('resumeBtn').addEventListener('click', () => setPaused(false));
+    $('respawnBtn').addEventListener('click', respawn);
+
+    $('btnGarage').addEventListener('click', openGarage);
+    $('btnCam').addEventListener('click', cycleCamera);
     $('btnWeather').addEventListener('click', cycleWeather);
     $('btnAudio').addEventListener('click', toggleAudio);
+    $('btnPause').addEventListener('click', () => setPaused(!paused));
+
+    // Camera mouse drag orbit
+    cv.addEventListener('pointerdown', e => {
+      if (anyOverlayOpen() || paused) return;
+      isDragging = true;
+      lastPointer = { x: e.clientX, y: e.clientY };
+    });
+    addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastPointer.x;
+      const dy = e.clientY - lastPointer.y;
+      lastPointer = { x: e.clientX, y: e.clientY };
+      orbitYaw = Math.max(-1.4, Math.min(1.4, orbitYaw - dx * 0.006));
+      orbitPitch = Math.max(-0.45, Math.min(0.65, orbitPitch + dy * 0.005));
+    });
+    addEventListener('pointerup', () => { isDragging = false; });
 
     // =========================================================================
     // 6. SIMULATION LOOP
@@ -756,6 +1056,21 @@
     function update(dt) {
       time += dt;
       cool -= dt;
+
+      if (camMode === 4) {
+        const moveF = K.up - K.down;
+        const moveR = K.right - K.left;
+        const moveU = K.eKey - K.q;
+        const speed = (K.boost ? 560 : 280) * dt;
+        const fwd = new THREE.Vector3();
+        cam.getWorldDirection(fwd);
+        const right = new THREE.Vector3().crossVectors(fwd, THREE.Object3D.DEFAULT_UP).normalize();
+        freeCamPos.addScaledVector(fwd, moveF * speed);
+        freeCamPos.addScaledVector(right, moveR * speed);
+        freeCamPos.y = Math.max(4, freeCamPos.y + moveU * speed);
+        SFX.updateEngine(0, false, false, stars());
+        return;
+      }
 
       if (hijackQueued) {
         hijackQueued = false;
@@ -906,7 +1221,7 @@
         }
       }
 
-      SFX.updateEngine(Math.min(1, sp0 / 430), boostingNow, stars());
+      SFX.updateEngine(Math.min(1, sp0 / 430), boostingNow, P.slip > 0.22 && sp0 > 100, stars());
     }
 
     // =========================================================================
@@ -941,15 +1256,45 @@
 
       const dx = Math.cos(P.a), dz = Math.sin(P.a), sp = Math.abs(P.v);
       const nearBlock = solid(P.x + dx * 28, P.y + dz * 28) || solid(P.x - dx * 50, P.y - dz * 50);
-      // Low chase angle like the reference screenshots, lifting slightly near buildings
-      const want = new THREE.Vector3(
-        P.x - dx * (54 + sp * 0.06),
-        (nearBlock ? 44 : 27) + sp * 0.01,
-        P.y - dz * (54 + sp * 0.06)
-      );
-      camP.lerp(want, 1 - Math.exp(-5.5 * dt));
-      cam.position.copy(camP);
-      cam.lookAt(P.x + dx * 26, 7.5, P.y + dz * 26);
+
+      if (camMode === 4) {
+        cam.position.copy(freeCamPos);
+        const lookDir = new THREE.Vector3(
+          Math.cos(orbitPitch) * Math.cos(orbitYaw),
+          Math.sin(orbitPitch),
+          Math.cos(orbitPitch) * Math.sin(orbitYaw)
+        );
+        cam.lookAt(freeCamPos.clone().add(lookDir.multiplyScalar(60)));
+      } else if (camMode === 2) {
+        // First-person cockpit camera
+        const cx = P.x + dx * 1.5 - dz * 3.2;
+        const cz = P.y + dz * 1.5 + dx * 3.2;
+        cam.position.set(cx, 11.4, cz);
+        const yawA = P.a + orbitYaw;
+        const pitchY = 11.4 + Math.sin(orbitPitch) * 24;
+        cam.lookAt(cx + Math.cos(yawA) * 45, pitchY, cz + Math.sin(yawA) * 45);
+      } else if (camMode === 3) {
+        // Cinematic side-angle tracking
+        const sideX = -dz * 58 - dx * 18;
+        const sideZ = dx * 58 - dz * 18;
+        const want = new THREE.Vector3(P.x + sideX, 22, P.y + sideZ);
+        camP.lerp(want, 1 - Math.exp(-4.5 * dt));
+        cam.position.copy(camP);
+        cam.lookAt(P.x + dx * 18, 7, P.y + dz * 18);
+      } else {
+        // Chase (0) & Close Rear (1)
+        const dist = camMode === 1 ? (36 + sp * 0.04) : (54 + sp * 0.06);
+        const baseH = camMode === 1 ? 18 : (nearBlock ? 44 : 27);
+        const effA = P.a + orbitYaw;
+        const want = new THREE.Vector3(
+          P.x - Math.cos(effA) * dist,
+          baseH + sp * 0.01 + orbitPitch * 26,
+          P.y - Math.sin(effA) * dist
+        );
+        camP.lerp(want, 1 - Math.exp(-5.5 * dt));
+        cam.position.copy(camP);
+        cam.lookAt(P.x + dx * 26, 7.5, P.y + dz * 26);
+      }
 
       const targetFov = (boostingNow ? 72 : 58) + (sp / 430) * 13;
       cam.fov += (targetFov - cam.fov) * 0.1;
@@ -958,7 +1303,6 @@
       spot.position.set(P.x + dx * 12, 7, P.y + dz * 12);
       spot.target.position.set(P.x + dx * 125, 0, P.y + dz * 125);
 
-      // Shift street bounce light tint when braking or when cops are right beside you
       const copClose = cops.some(c => Math.hypot(c.x - P.x, c.y - P.y) < 110);
       streetBounce.position.set(P.x + dx * 16, 11, P.y + dz * 16);
       if (copClose) {
@@ -1010,15 +1354,17 @@
 
       // HUD
       $('cash').textContent = '$' + cash;
-      $('best').textContent = 'BEST: $' + bestCash;
+      $('best').textContent = 'BEST: $' + saveData.bestCash;
       const s = stars();
       $('st').textContent = '★'.repeat(s) + '☆'.repeat(5 - s);
       $('spd').textContent = Math.round(sp * 0.42) + ' km/h' + (boostingNow ? ' · NITRO' : '');
       $('hp').style.width = Math.max(0, P.hp) + '%';
       $('n2').style.width = Math.max(0, P.nitro) + '%';
-      $('ms').textContent = ph
-        ? 'Deliver the car to the gold beam. Lose the cops! [E] hijack · [Shift] nitro'
-        : 'Steal a car at the green beam. [E] hijack · [Shift] nitro';
+      $('ms').textContent = camMode === 4
+        ? 'Free Cam: WASD/Arrows move · E/Q up/down · Drag look · C exit'
+        : ph
+          ? 'Deliver the car to the gold beam. Lose the cops! [E] hijack · [Shift] nitro · [G] garage'
+          : 'Steal a car at the green beam. [E] hijack · [Shift] nitro · [G] garage';
 
       // Minimap
       mg.drawImage(mb, 0, 0);
@@ -1035,12 +1381,13 @@
     function loop(t) {
       const dt = Math.min(0.05, (t - last) / 1000);
       last = t;
-      update(dt);
+      if (gameStarted && !paused && !$('garageOverlay').classList.contains('open')) {
+        update(dt);
+      }
       render(dt);
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
-    toast('Neon Bay Getaway 3D — WASD/Arrows, Space drift, Shift nitro, E hijack', 4500);
   </script>
 </body>
 </html>
